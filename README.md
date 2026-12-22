@@ -5,6 +5,11 @@ client to MQTT, with [Home Assistant MQTT discovery](https://www.home-assistant.
 Home Assistant gets a device with sensors for your character, ship, location and
 contract, plus buttons and switches that trigger game actions.
 
+![Home Assistant dashboard with a cockpit annunciator panel, pilot vitals, ship status, ship controls and quick actions](docs/showcase.png)
+
+*Example Home Assistant dashboard. The annunciator panel uses
+[annunciator-grid-card](https://github.com/Fallen-Hero/annunciator-grid-card).*
+
 It uses the official telemetry service that the game hosts on your PC
 (`127.0.0.1:2942`), described in the [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk).
 It does not read game memory or files, other than the telemetry passphrase (from
