@@ -24,6 +24,8 @@ def test_extract_full_frame():
     assert state["contract_progress"] == "1/3"
     assert state["landing_gear"] == "deployed"
     assert state["vtol"] == "retracted"
+    assert state["gimbals_locked"] is False
+    assert state["esp"] is None
     assert state["vehicle_lights"] is False
     assert state["decoys"] == 24
     assert state["major_warning"] is False

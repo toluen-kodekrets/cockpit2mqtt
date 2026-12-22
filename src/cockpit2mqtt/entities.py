@@ -257,13 +257,14 @@ def extract(frame, mem: Memory) -> tuple[dict[str, Any], dict[str, Any], list[st
         st_ = fl.settings
         s["coupled"] = st_.ifcs_coupled.active if st_.ifcs_coupled.enabled else None
         s["gsafe"] = st_.ifcs_g_safe.active if st_.ifcs_g_safe.enabled else None
+        s["esp"] = st_.ifcs_esp.active if st_.ifcs_esp.enabled else None
         s["cruise_control"] = (
             st_.ifcs_cruise_mode.active if st_.ifcs_cruise_mode.enabled else None
         )
     else:
         for key in (
             "landed", "landing_gear", "vtol", "speed", "hydrogen_fuel", "quantum_fuel", "altitude",
-            "radar_altitude", "heading", "g_force", "boost_reserves", "coupled", "gsafe",
+            "radar_altitude", "heading", "g_force", "boost_reserves", "coupled", "gsafe", "esp",
             "cruise_control",
         ):
             s[key] = None
@@ -289,6 +290,7 @@ def extract(frame, mem: Memory) -> tuple[dict[str, Any], dict[str, Any], list[st
     has_weapons = frame.HasField("weapons")
     w = frame.weapons
     s["weapon_group"] = (w.preset_name or None) if has_weapons else None
+    s["gimbals_locked"] = w.settings.gimbals_locked if has_weapons else None
     decoy = noise = None
     if has_weapons:
         for cm in w.countermeasures:
@@ -432,6 +434,8 @@ ENTITIES: list[Entity] = [
     _binary("coupled", "Coupled mode", "mdi:link-variant", enabled=False),
     _binary("gsafe", "G-Safe", "mdi:human-handsup", enabled=False),
     _binary("cruise_control", "Cruise control", "mdi:speedometer-medium", enabled=False),
+    _binary("esp", "ESP", "mdi:target-account", enabled=False),
+    _binary("gimbals_locked", "Gimbals locked", "mdi:crosshairs-gps", enabled=False),
     _binary("major_warning", "Major warning", None, device_class="problem"),
     _binary("missile_warning", "Missile warning", "mdi:alert-octagram", device_class="safety"),
     _sensor("weapon_group", "Weapon group", "mdi:pistol", enabled=False),
