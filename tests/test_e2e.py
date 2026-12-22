@@ -104,9 +104,14 @@ async def test_end_to_end(tmp_path):
         assert await wait_for(
             lambda: lis.json("homeassistant/button/testpc/action_v_lights/config") is not None
         )
+        # Discovery topics arrive in no fixed order; wait for each one before reading it.
+        assert await wait_for(
+            lambda: lis.json("homeassistant/switch/testpc/lights/config") is not None
+        )
         assert lis.json("homeassistant/switch/testpc/lights/config")["command_topic"].endswith(
             "/switch/lights/set"
         )
+        assert await wait_for(lambda: lis.json(f"{base}/attributes/location") is not None)
         assert lis.json(f"{base}/attributes/location")["hierarchy"][-1] == "Orison"
 
         # Button press.
