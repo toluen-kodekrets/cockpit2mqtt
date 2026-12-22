@@ -243,6 +243,7 @@ def extract(frame, mem: Memory) -> tuple[dict[str, Any], dict[str, Any], list[st
         fst, ins = fl.state, fl.instruments
         s["landed"] = fst.is_landed
         s["landing_gear"] = _enum(*DEPLOYMENT, fst.gear) if fst.HasField("gear") else None
+        s["vtol"] = _enum(*DEPLOYMENT, fst.vtol) if fst.HasField("vtol") else None
         s["speed"] = _r(ins.speed, 0)
         s["hydrogen_fuel"] = _r(ins.hydrogen_fuel * 100, 0)
         s["quantum_fuel"] = (
@@ -261,7 +262,7 @@ def extract(frame, mem: Memory) -> tuple[dict[str, Any], dict[str, Any], list[st
         )
     else:
         for key in (
-            "landed", "landing_gear", "speed", "hydrogen_fuel", "quantum_fuel", "altitude",
+            "landed", "landing_gear", "vtol", "speed", "hydrogen_fuel", "quantum_fuel", "altitude",
             "radar_altitude", "heading", "g_force", "boost_reserves", "coupled", "gsafe",
             "cruise_control",
         ):
@@ -414,6 +415,7 @@ ENTITIES: list[Entity] = [
     _sensor("quantum_spool", "Quantum spool", "mdi:progress-clock", enabled=False, **PCT),
     _binary("landed", "Landed", "mdi:airplane-landing"),
     _enum_sensor("landing_gear", "Landing gear", DEPLOYMENT, "mdi:airplane-landing"),
+    _enum_sensor("vtol", "VTOL", DEPLOYMENT, "mdi:quadcopter"),
     _sensor("speed", "Speed", None, device_class="speed", unit_of_measurement="m/s",
             state_class="measurement"),
     _sensor("hydrogen_fuel", "Hydrogen fuel", "mdi:fuel", **PCT),
@@ -492,6 +494,8 @@ SWITCHES: dict[str, Switch] = {
         Switch("landing_gear", "Landing gear", "mdi:airplane-landing", "landing_gear",
                "v_deploy_landing_system", "v_retract_landing_system", "v_toggle_landing_system",
                on_values=("deployed", "deploying")),
+        Switch("vtol", "VTOL", "mdi:quadcopter", "vtol",
+               "v_vtol_on", "v_vtol_off", "v_vtol_toggle", on_values=("deployed", "deploying")),
         Switch("doors", "Ship doors", "mdi:door", "doors_open",
                "v_open_all_doors", "v_close_all_doors", "v_toggle_all_doors"),
         Switch("door_locks", "Ship door locks", "mdi:lock", "doors_unlocked",

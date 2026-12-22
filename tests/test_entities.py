@@ -23,6 +23,7 @@ def test_extract_full_frame():
     assert state["contract"] == "Haul cargo to Port Tressler"
     assert state["contract_progress"] == "1/3"
     assert state["landing_gear"] == "deployed"
+    assert state["vtol"] == "retracted"
     assert state["vehicle_lights"] is False
     assert state["decoys"] == 24
     assert state["major_warning"] is False
@@ -63,6 +64,7 @@ def test_events():
 def test_switch_states():
     assert SWITCHES["landing_gear"].is_on("deploying") is True
     assert SWITCHES["landing_gear"].is_on("retracted") is False
+    assert SWITCHES["vtol"].is_on("deployed") is True
     assert SWITCHES["door_locks"].is_on(False) is True  # doors_unlocked False -> locked
     assert SWITCHES["door_locks"].is_on(None) is None
     assert "not (v)" in SWITCHES["decoupled"].template()

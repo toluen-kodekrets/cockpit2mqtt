@@ -107,6 +107,7 @@ class Sim:
             qt.remaining_distance_m = (20 - (t % 20)) * 1.0e6
         fl = v.flight
         fl.state.is_landed = self.gear_down and phase == 0
+        fl.state.vtol = T.VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED
         fl.state.gear = (T.VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED if self.gear_down
                          else T.VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED)
         fl.instruments.speed = 0 if phase == 0 else 220 + 10 * math.sin(t)

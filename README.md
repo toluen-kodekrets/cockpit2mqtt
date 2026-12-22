@@ -30,7 +30,7 @@ turn on the ones you want.
 | Contract | Tracked contract, current objective, progress, end time |
 | Vehicle | Vehicle, hull, shields (with faces as attributes), lights, doors, master mode, quantum drive state, destination, ETA and distance, landed, landing gear, speed, fuel, power per system, warnings (major, missile, per system) |
 | Events | `event.<device>_player_event`: `spawn`, `dead`, `downed`, `respawn`, `enter_seat`, `leave_seat` |
-| Controls | One button per action that the game offers (about 190; a useful set is enabled, the rest start disabled), switches that show the real state (ship lights, landing gear, doors, door locks, ship/shields/thrusters/weapons power, G-Safe, decoupled mode), and a *Last action* sensor with the result |
+| Controls | One button per action that the game offers (about 190; a useful set is enabled, the rest start disabled), switches that show the real state (ship lights, landing gear, VTOL, doors, door locks, ship/shields/thrusters/weapons power, G-Safe, decoupled mode), and a *Last action* sensor with the result |
 
 Self-destruct, eject, emergency exit and jettison cargo start disabled and have a
 warning icon. Enable them yourself if you really want them on a dashboard.
@@ -121,7 +121,7 @@ With `base = cockpit2mqtt/<device_id>`:
 | `base/event` | out | `{"event_type": "dead"}` |
 | `base/actions` | out, retained | The actions the game offers |
 | `base/action` | in | An action name, or `{"action": "v_invoke_ping", "hold_ms": 1500}` for holdable actions |
-| `base/switch/<key>/set` | in | `ON` / `OFF`. Keys: `lights`, `landing_gear`, `doors`, `door_locks`, `power`, `shields_power`, `thrusters_power`, `weapons_power`, `gsafe`, `decoupled` |
+| `base/switch/<key>/set` | in | `ON` / `OFF`. Keys: `lights`, `landing_gear`, `vtol`, `doors`, `door_locks`, `power`, `shields_power`, `thrusters_power`, `weapons_power`, `gsafe`, `decoupled` |
 | `base/action_result` | out, retained | `{"status": "ok", "action": "...", "message": ""}` |
 
 ## Use game actions fairly
