@@ -1,13 +1,3 @@
-From c609dfc4e988d1fb4bbd1c8671556d1fe507c8f4 Mon Sep 17 00:00:00 2001
-From: x <x@x>
-Date: Tue, 22 Dec 2026 14:22:38 +0100
-Subject: [PATCH] kiosk mode and --demo flag for Home Assistant
-
----
- src/main.rs |  8 ++++++--
- src/ui.html | 22 ++++++++++++++++++++++
- 2 files changed, 28 insertions(+), 2 deletions(-)
-
 diff --git a/src/main.rs b/src/main.rs
 index ed26465..725d1ad 100644
 --- a/src/main.rs
@@ -61,22 +51,23 @@ index ed26465..725d1ad 100644
          plugin_status: "stopped".to_owned(),
          stop_plugin: None,
 diff --git a/src/ui.html b/src/ui.html
-index 1b2845f..5b11f3f 100644
+index 1b2845f..fe4e2c0 100644
 --- a/src/ui.html
 +++ b/src/ui.html
-@@ -77,6 +77,11 @@
+@@ -77,6 +77,12 @@
    #log { height: 220px; overflow: auto; font: 11px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap;
      color: #a9bac6; background: #0b1015; border-radius: 6px; padding: 6px; }
    .zoom { color: var(--muted); }
 +  /* ?kiosk: only the deck, for a Home Assistant iframe. */
-+  html:has(body.kiosk), body.kiosk { background: transparent; overflow: hidden; }
++  html:has(body.kiosk), body.kiosk { background: #000; overflow: hidden; margin: 0; }
++  body.kiosk main, body.kiosk .stage { background: #000; }
 +  body.kiosk header, body.kiosk aside, body.kiosk .controls, body.kiosk .hint { display: none; }
 +  body.kiosk main { display: block; padding: 0; }
 +  body.kiosk .stage { display: flex; justify-content: center; }
  </style>
  </head>
  <body>
-@@ -497,12 +502,29 @@ $('profile').onchange = () => send({ t: 'view', profile: Number($('profile').val
+@@ -497,12 +503,29 @@ $('profile').onchange = () => send({ t: 'view', profile: Number($('profile').val
  $('demo').onchange = () => send({ t: 'globals', globals: { demo_mode: $('demo').value } });
  $('restart').onclick = () => send({ t: 'restart' });
  $('reset').onclick = () => { if (confirm('Forget every edit made here and go back to the profiles as shipped?')) send({ t: 'reset' }); };
@@ -106,6 +97,3 @@ index 1b2845f..5b11f3f 100644
  
  function appendLog(line) {
    const log = $('log');
--- 
-2.47.3
-
