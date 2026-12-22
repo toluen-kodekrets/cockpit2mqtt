@@ -21,7 +21,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 from cockpit2mqtt.proto import api_pb2, api_pb2_grpc, types_pb2 as T  # noqa: E402
 
 ACTIONS = [
-    ("v_lights", "vehicle_lights", False),
+    ("v_lights", "lights_controller", False),
+    ("v_lights_on", "lights_controller", False),
+    ("v_lights_off", "lights_controller", False),
+    ("v_self_destruct", "spaceship_general", False),
     ("v_toggle_landing_system", "vehicle_flight", False),
     ("v_invoke_ping", "vehicle_sensors", True),
     ("v_master_mode_set_scm", "vehicle_master_mode", False),
@@ -170,6 +173,8 @@ class Service(api_pb2_grpc.GameTelemetryServiceServicer):
         self.sim.triggers.append(name)
         if name == "v_lights":
             self.sim.lights = not self.sim.lights
+        elif name in ("v_lights_on", "v_lights_off"):
+            self.sim.lights = name == "v_lights_on"
         elif name == "v_toggle_landing_system":
             self.sim.gear_down = not self.sim.gear_down
         print(f"[mock] action {name}", flush=True)

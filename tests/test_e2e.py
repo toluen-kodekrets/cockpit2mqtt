@@ -118,17 +118,29 @@ async def test_end_to_end(tmp_path):
         lis.c.publish(f"{base}/switch/lights/set", "ON")
         assert await wait_for(lambda: sim.lights is True)
         assert await wait_for(lambda: lis.json(f"{base}/state")["vehicle_lights"] is True)
-        n = sim.triggers.count("v_lights")
+        n = sim.triggers.count("v_lights_on")
         lis.c.publish(f"{base}/switch/lights/set", "ON")
         await asyncio.sleep(0.8)
-        assert sim.triggers.count("v_lights") == n
+        assert sim.triggers.count("v_lights_on") == n
+
+        # Off uses the explicit off action.
+        lis.c.publish(f"{base}/switch/lights/set", "OFF")
+        assert await wait_for(lambda: sim.lights is False)
+        assert "v_lights_off" in sim.triggers
+
+        # Dangerous buttons start disabled.
+        assert await wait_for(
+            lambda: lis.json("homeassistant/button/testpc/action_v_self_destruct/config") is not None
+        )
+        sd = lis.json("homeassistant/button/testpc/action_v_self_destruct/config")
+        assert sd["enabled_by_default"] is False
 
         # Unknown action is refused by the bridge, not sent to the game.
-        lis.c.publish(f"{base}/action", "v_self_destruct")
+        lis.c.publish(f"{base}/action", "v_not_a_real_action")
         assert await wait_for(
             lambda: (lis.json(f"{base}/action_result") or {}).get("status") == "unknown_action"
         )
-        assert "v_self_destruct" not in sim.triggers
+        assert "v_not_a_real_action" not in sim.triggers
 
         # Hold on a holdable action works, on a normal one the game refuses.
         lis.c.publish(f"{base}/action", json.dumps({"action": "v_invoke_ping", "hold_ms": 800}))

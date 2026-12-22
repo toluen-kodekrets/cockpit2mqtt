@@ -448,15 +448,99 @@ ENTITIES += [
 
 ENTITY_BY_KEY = {e.key: e for e in ENTITIES}
 
-# Switches that combine a toggle action with a state from the telemetry.
-# key -> (state key, action candidates, on test, friendly name, icon)
-SWITCHES = {
-    "lights": ("vehicle_lights", ["v_lights"], lambda v: v is True, "Ship lights", "mdi:car-light-high"),
-    "landing_gear": (
-        "landing_gear",
-        ["v_toggle_landing_system"],
-        lambda v: v in ("deployed", "deploying"),
-        "Landing gear",
-        "mdi:airplane-landing",
-    ),
+# ── Controls ─────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Switch:
+    """A switch that sends an on/off (or toggle) action and shows a telemetry state."""
+
+    key: str
+    name: str
+    icon: str
+    state_key: str
+    on: str | None
+    off: str | None
+    toggle: str | None = None
+    on_values: tuple[str, ...] | None = None
+    invert: bool = False
+
+    def is_on(self, value) -> bool | None:
+        if value is None:
+            return None
+        result = value in self.on_values if self.on_values else bool(value)
+        return not result if self.invert else result
+
+    def template(self) -> str:
+        test = f"v in {list(self.on_values)!r}" if self.on_values else "v"
+        if self.invert:
+            test = f"not ({test})"
+        return (
+            f"{{% set v = value_json.{self.state_key} %}}"
+            f"{{% if v is none %}}None{{% elif {test} %}}ON{{% else %}}OFF{{% endif %}}"
+        )
+
+    def usable(self, actions: set[str]) -> bool:
+        return bool((self.on in actions and self.off in actions) or self.toggle in actions)
+
+
+SWITCHES: dict[str, Switch] = {
+    s.key: s
+    for s in [
+        Switch("lights", "Ship lights", "mdi:car-light-high", "vehicle_lights",
+               "v_lights_on", "v_lights_off", "v_lights"),
+        Switch("landing_gear", "Landing gear", "mdi:airplane-landing", "landing_gear",
+               "v_deploy_landing_system", "v_retract_landing_system", "v_toggle_landing_system",
+               on_values=("deployed", "deploying")),
+        Switch("doors", "Ship doors", "mdi:door", "doors_open",
+               "v_open_all_doors", "v_close_all_doors", "v_toggle_all_doors"),
+        Switch("door_locks", "Ship door locks", "mdi:lock", "doors_unlocked",
+               "v_lock_all_doors", "v_unlock_all_doors", "v_toggle_all_doorlocks", invert=True),
+        Switch("power", "Ship power", "mdi:power", "power_powerplants",
+               "v_power_set_on", "v_power_set_off", "v_power_toggle"),
+        Switch("shields_power", "Shields power", "mdi:shield-sun", "power_shield_generators",
+               "v_power_set_shields_on", "v_power_set_shields_off", "v_power_toggle_shields"),
+        Switch("thrusters_power", "Thrusters power", "mdi:rocket-launch", "power_engines",
+               "v_power_set_thrusters_on", "v_power_set_thrusters_off", "v_power_toggle_thrusters"),
+        Switch("weapons_power", "Weapons power", "mdi:pistol", "power_weapons",
+               "v_power_set_weapons_on", "v_power_set_weapons_off", "v_power_toggle_weapons"),
+        Switch("gsafe", "G-Safe", "mdi:human-handsup", "gsafe",
+               "v_ifcs_gsafe_on", "v_ifcs_gsafe_off", "v_ifcs_toggle_gforce_safety"),
+        Switch("decoupled", "Decoupled mode", "mdi:link-variant-off", "coupled",
+               "v_ifcs_vector_decoupling_on", "v_ifcs_vector_decoupling_off",
+               "v_ifcs_vector_decoupling_toggle", invert=True),
+    ]
+}
+
+# Actions that should never be one stray tap away. Their buttons start disabled
+# and get a warning icon; enable them in Home Assistant if you really want them.
+DANGEROUS_ACTIONS = {"v_self_destruct", "v_eject", "v_emergency_exit", "v_jettison_volatile_cargo"}
+
+# Buttons enabled by default. Everything else is created disabled, so the device
+# page stays readable (the game offers close to 200 actions).
+DEFAULT_ACTIONS = {
+    "v_atc_request", "v_toggle_docking_request", "v_flightready", "v_toggle_qdrive_engagement",
+    "v_invoke_ping", "v_master_mode_set_nav", "v_master_mode_set_scm", "v_vtol_toggle",
+    "v_target_hail", "v_starmap", "mobiglas", "toggle_flashlight", "toggleEquipHelmet",
+    "visor_wipe", "v_light_amplification_toggle", "v_ifcs_reset_gmeter_max", "emote_wave",
+    "emote_salute",
+}
+
+CATEGORY_ICONS = {
+    "lights_controller": "mdi:car-light-high",
+    "player": "mdi:account",
+    "player_emotes": "mdi:emoticon-outline",
+    "player_input_optical_tracking": "mdi:head-cog",
+    "seat_general": "mdi:seat",
+    "spaceship_docking": "mdi:ferry",
+    "spaceship_general": "mdi:rocket",
+    "spaceship_mining": "mdi:pickaxe",
+    "spaceship_movement": "mdi:rocket-launch",
+    "spaceship_power": "mdi:power",
+    "spaceship_quantum": "mdi:star-shooting",
+    "spaceship_radar": "mdi:radar",
+    "spaceship_salvage": "mdi:recycle",
+    "spaceship_scanning": "mdi:magnify-scan",
+    "spaceship_target_hailing": "mdi:phone-in-talk",
+    "spaceship_weapons": "mdi:crosshairs",
 }

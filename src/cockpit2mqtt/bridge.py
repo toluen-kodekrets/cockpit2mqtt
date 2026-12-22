@@ -185,16 +185,22 @@ class Bridge:
         prefix = f"{self.mqtt.t_switch}/"
         if topic.startswith(prefix) and topic.endswith("/set"):
             key = topic[len(prefix):-len("/set")]
-            if key not in SWITCHES:
+            sw = SWITCHES.get(key)
+            if sw is None:
                 return
-            state_key, candidates, is_on, _title, _icon = SWITCHES[key]
             want_on = text.upper() in ("ON", "1", "TRUE")
-            current = self.state.get(state_key)
-            if current is not None and is_on(current) == want_on:
+            current = sw.is_on(self.state.get(sw.state_key))
+            if current is not None and current == want_on:
                 log.info("%s is already %s", key, "on" if want_on else "off")
                 return
-            action = next((c for c in candidates if c in self.actions), candidates[0])
-            await self.trigger(action)
+            direct = sw.on if want_on else sw.off
+            known = self.actions or {}
+            if direct and (not known or direct in known):
+                await self.trigger(direct)
+            elif sw.toggle and current is not None:
+                await self.trigger(sw.toggle)
+            else:
+                self.mqtt.publish_result(key, "not_available", "No action for this switch now")
 
     def _rate_ok(self, name: str) -> str | None:
         now = time.monotonic()

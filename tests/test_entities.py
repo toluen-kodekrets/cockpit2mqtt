@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 
-from cockpit2mqtt.entities import ENTITIES, Memory, extract  # noqa: E402
+from cockpit2mqtt.entities import ENTITIES, SWITCHES, Memory, extract  # noqa: E402
 from cockpit2mqtt.proto import api_pb2  # noqa: E402
 from mock_game import Sim  # noqa: E402
 
@@ -58,3 +58,11 @@ def test_events():
     sim.pending_events.append(2)
     _, _, events = extract(sim.frame(), Memory())
     assert events == ["dead"]
+
+
+def test_switch_states():
+    assert SWITCHES["landing_gear"].is_on("deploying") is True
+    assert SWITCHES["landing_gear"].is_on("retracted") is False
+    assert SWITCHES["door_locks"].is_on(False) is True  # doors_unlocked False -> locked
+    assert SWITCHES["door_locks"].is_on(None) is None
+    assert "not (v)" in SWITCHES["decoupled"].template()

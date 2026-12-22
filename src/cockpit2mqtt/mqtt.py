@@ -13,7 +13,15 @@ import paho.mqtt.client as mqtt
 
 from . import __version__
 from .config import Config
-from .entities import ENTITIES, EVENT_TYPES, SWITCHES, Entity
+from .entities import (
+    CATEGORY_ICONS,
+    DANGEROUS_ACTIONS,
+    DEFAULT_ACTIONS,
+    ENTITIES,
+    EVENT_TYPES,
+    SWITCHES,
+    Entity,
+)
 
 log = logging.getLogger(__name__)
 
@@ -261,11 +269,14 @@ class HaMqtt:
                 "unique_id": f"{dev}_action_{name}",
                 "command_topic": self.t_action,
                 "payload_press": name,
-                "icon": "mdi:gesture-tap",
+                "icon": "mdi:alert-octagon" if name in DANGEROUS_ACTIONS
+                else CATEGORY_ICONS.get(cat, "mdi:gesture-tap"),
                 "device": self._device(),
                 "origin": self._origin(),
                 **self._availability(),
             }
+            if name not in DEFAULT_ACTIONS or name in DANGEROUS_ACTIONS:
+                cfg["enabled_by_default"] = False
             if cat:
                 cfg["json_attributes_topic"] = f"{self.base}/attributes/action_{name}"
                 self._pub(
@@ -282,32 +293,21 @@ class HaMqtt:
         if self._actions or not enabled:
             self._published_actions = set(names)
 
-        for key, (state_key, candidates, _on, title, icon) in SWITCHES.items():
-            action = next((c for c in candidates if c in names), None)
+        for key, sw in SWITCHES.items():
             topic = self._disc_topic("switch", key)
-            if not action:
+            if not sw.usable(names):
                 if self._actions or not enabled:
                     self._pub(topic, "", retain=True)
                 continue
-            tpl = (
-                f"{{% set v = value_json.{state_key} %}}"
-                "{% if v is none %}None"
-                + (
-                    "{% elif v in ['deployed', 'deploying'] %}ON"
-                    if key == "landing_gear"
-                    else "{% elif v %}ON"
-                )
-                + "{% else %}OFF{% endif %}"
-            )
             self._pub(
                 topic,
                 {
-                    "name": title,
+                    "name": sw.name,
                     "unique_id": f"{dev}_switch_{key}",
                     "state_topic": self.t_state,
-                    "value_template": tpl,
+                    "value_template": sw.template(),
                     "command_topic": f"{self.t_switch}/{key}/set",
-                    "icon": icon,
+                    "icon": sw.icon,
                     "device": self._device(),
                     "origin": self._origin(),
                     **self._availability(),
