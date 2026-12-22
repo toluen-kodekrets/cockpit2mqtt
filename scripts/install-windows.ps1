@@ -45,14 +45,22 @@ function Stop-Bridge {
 }
 
 function Find-Python {
-    foreach ($cand in @(@("py", "-3"), @("python"), @("python3"))) {
-        $exe = Get-Command $cand[0] -ErrorAction SilentlyContinue
+    # Each candidate: "exe|extra args". A fresh winget install is not on PATH
+    # until you open a new terminal, so also look in the usual install folders.
+    $cands = New-Object System.Collections.Generic.List[string]
+    $cands.Add("py|-3"); $cands.Add("python"); $cands.Add("python3")
+    Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe", "$env:ProgramFiles\Python3*\python.exe" -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending | ForEach-Object { $cands.Add($_.FullName) }
+    foreach ($c in $cands) {
+        $parts = $c.Split("|")
+        $exe = Get-Command $parts[0] -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $exe) { continue }
         if ($exe.Source -like "*\WindowsApps\*") { continue }  # Microsoft Store stub
-        $args_ = @($cand | Select-Object -Skip 1) + @("-c", "import sys; print('%d.%d' % sys.version_info[:2])")
+        $extra = @($parts | Select-Object -Skip 1)
+        $args_ = $extra + @("-c", "import sys; print('%d.%d' % sys.version_info[:2])")
         try { $ver = & $exe.Source @args_ 2>$null } catch { continue }
         if ($ver -and [version]$ver -ge [version]"3.11") {
-            return @($exe.Source) + @($cand | Select-Object -Skip 1)
+            return ,(@($exe.Source) + $extra)
         }
     }
     return $null
@@ -118,19 +126,29 @@ if (-not $Source) {
     if (Test-Path (Join-Path $RepoRoot "pyproject.toml")) { $Source = $RepoRoot } else { $Source = $DefaultUrl }
 }
 
+function Invoke-Native([string]$Exe, [string[]]$Arguments, [string]$What) {
+    # Native tools write warnings to stderr; that must not stop the script.
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $Exe @Arguments 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match "error|ERROR" } | Write-Host
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    if ($code -ne 0) { throw "$What failed (exit code $code)" }
+}
+
 Stop-Bridge
 New-Item -ItemType Directory -Force -Path $AppHome | Out-Null
-if (-not (Test-Path (Join-Path $Venv "Scripts\python.exe"))) {
-    Write-Host "Creating virtual environment in $Venv"
-    & $py[0] @($py | Select-Object -Skip 1) -m venv $Venv
-}
 $vpy = Join-Path $Venv "Scripts\python.exe"
 $vpyw = Join-Path $Venv "Scripts\pythonw.exe"
-& $vpy -m pip install --disable-pip-version-check -q --upgrade pip
+if (-not (Test-Path $vpy)) {
+    Write-Host "Creating virtual environment in $Venv"
+    Invoke-Native $py[0] (@($py | Select-Object -Skip 1) + @("-m", "venv", $Venv)) "Creating the venv"
+}
+$pip = @("-m", "pip", "install", "--disable-pip-version-check", "-q")
+Invoke-Native $vpy ($pip + @("--upgrade", "pip")) "Updating pip"
 Write-Host "Installing $App from $Source"
-& $vpy -m pip install --disable-pip-version-check -q --upgrade --force-reinstall --no-deps $Source
-& $vpy -m pip install --disable-pip-version-check -q $Source
-if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+Invoke-Native $vpy ($pip + @("--upgrade", "--force-reinstall", "--no-deps", $Source)) "Installing $App"
+Invoke-Native $vpy ($pip + @($Source)) "Installing the dependencies"
 
 if (-not (Test-Path $Config)) {
     & $vpy -m cockpit2mqtt --init | Out-Null
