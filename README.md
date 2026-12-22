@@ -10,6 +10,13 @@ contract, plus buttons and switches that trigger game actions.
 *Example Home Assistant dashboard. The annunciator panel uses
 [annunciator-grid-card](https://github.com/Fallen-Hero/annunciator-grid-card).*
 
+### Example: ESP32 display
+
+<img src="docs/esp32-display.jpg" alt="Small ESP32 touch display showing the ship name, the number of active warnings and the annunciator lamps" width="480">
+
+*The same entities on a small ESP32 desk display, showing the annunciator lamps
+and the number of active warnings.*
+
 It uses the official telemetry service that the game hosts on your PC
 (`127.0.0.1:2942`), described in the [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk).
 It does not read game memory or files, other than the telemetry passphrase (from
