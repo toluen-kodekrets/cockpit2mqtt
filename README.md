@@ -136,6 +136,27 @@ With `base = cockpit2mqtt/<device_id>`:
 | `base/switch/<key>/set` | in | `ON` / `OFF`. Keys: `lights`, `landing_gear`, `vtol`, `doors`, `door_locks`, `power`, `shields_power`, `thrusters_power`, `weapons_power`, `gsafe`, `decoupled` |
 | `base/action_result` | out, retained | `{"status": "ok", "action": "...", "message": ""}` |
 
+## Example dashboards
+
+- [`examples/dashboard-showcase.yaml`](examples/dashboard-showcase.yaml): the dashboard in
+  the screenshot above. Create a new dashboard, open the raw configuration editor and
+  paste the file.
+- [`examples/annunciator-card.yaml`](examples/annunciator-card.yaml): only the cockpit
+  annunciator panel, as a manual card for any dashboard.
+
+Both need [annunciator-grid-card](https://github.com/Fallen-Hero/annunciator-grid-card)
+(HACS) and assume the default device name *Star Citizen*.
+
+## Known limitations
+
+- **LOCK** (pitch/yaw lock) is not in the telemetry and has no game action, so the
+  annunciator shows it as a dark placeholder.
+- **Hydrogen fuel** can read 0 % while the engines are off
+  ([SDK issue #25](https://github.com/cig-oss/starcitizen-sdk/issues/25)).
+- **Quantum fuel** readings can be unreliable; the example dashboard leaves them out.
+- The schemas follow the game version. After a patch, update the `.proto` files (see
+  *Development*).
+
 ## Use game actions fairly
 
 The [Star Citizen Developer Terms](LICENSE-RSI.txt) (section 4) say that **the player

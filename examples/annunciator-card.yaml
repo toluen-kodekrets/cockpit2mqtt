@@ -1,0 +1,625 @@
+# Cockpit annunciator panel (annunciator-grid-card) for cockpit2mqtt.
+# Add a Manual card to any dashboard and paste this.
+# LOCK is a dark placeholder: the telemetry has no pitch/yaw lock state.
+# Tip: show it only while flying with a visibility condition on
+# binary_sensor.star_citizen_in_vehicle = on.
+type: custom:annunciator-grid-card
+config_version: 3
+panel_id: sc_showcase_annunciator
+columns: 9
+panel_sizing: auto_fit
+cell_width: 110
+cell_height: 54
+cell_gap: 6
+mullion: 3
+outer_frame: 8
+corner_style: rounded
+corner_radius: 4
+font_size: 17
+font_weight: 800
+lamp_font_family: condensed
+panel_theme: avionics
+default_lamp_style: modern
+default_lens_type: glass
+imperfections: false
+unavailable_text: —
+ack_rearm_default: auto
+spacer_appearance:
+  mode: blend
+header_controls:
+  acknowledge:
+    enabled: false
+  silence:
+    enabled: false
+  reset:
+    enabled: false
+  lamp_test:
+    enabled: false
+  clear_acknowledged:
+    enabled: false
+severity_colors:
+  enabled: true
+  'on': '#3ee0c8'
+  on_enabled: true
+  status: '#3ee0c8'
+  status_enabled: true
+  'off': '#0b2a2a'
+  off_enabled: true
+  warn: '#ffb000'
+  warn_enabled: true
+  alarm: '#ffb000'
+  alarm_enabled: true
+  trip: '#ff3a2f'
+  trip_enabled: true
+  unavailable: '#111a1a'
+  unavailable_enabled: true
+  on_text: '#03201c'
+  on_text_enabled: true
+  off_text: '#2f8f86'
+  off_text_enabled: true
+  unavailable_text: '#294040'
+  unavailable_text_enabled: true
+  panel: '#050d0e'
+  panel_enabled: true
+  frame: '#0f2426'
+  frame_enabled: true
+lamp_brightness:
+  profile: normal
+entities:
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_vtol
+  lamp_type: status
+  primary_text: VTOL
+  eval_mode: state_equals
+  invert: false
+  on_states: deployed,deploying
+  tap_action: toggle
+  tap_target: entity
+  tap_entity: switch.star_citizen_vtol
+  uid: sc_01
+  ack_slot: 1
+- cell_type: spacer
+  entity: ''
+  uid: sc_02
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_power
+  lamp_type: alarm
+  primary_text: PWR
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_03
+  ack_slot: 3
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_weapons
+  lamp_type: alarm
+  primary_text: WPN
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_04
+  ack_slot: 4
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_thrusters
+  lamp_type: alarm
+  primary_text: THR
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_05
+  ack_slot: 5
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_shields
+  lamp_type: alarm
+  primary_text: SHLD
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_06
+  ack_slot: 6
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_proximity
+  lamp_type: alarm
+  primary_text: PROX
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_07
+  ack_slot: 7
+- cell_type: spacer
+  entity: ''
+  uid: sc_08
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: switch.star_citizen_decoupled_mode
+  lamp_type: status
+  primary_text: CPLD
+  eval_mode: toggle
+  invert: true
+  tap_action: toggle
+  tap_target: entity
+  tap_entity: switch.star_citizen_decoupled_mode
+  uid: sc_09
+  ack_slot: 9
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_landing_gear
+  lamp_type: status
+  primary_text: GEAR
+  eval_mode: state_equals
+  invert: false
+  on_states: deployed,deploying
+  tap_action: toggle
+  tap_target: entity
+  tap_entity: switch.star_citizen_landing_gear
+  uid: sc_10
+  ack_slot: 10
+- cell_type: spacer
+  entity: ''
+  uid: sc_11
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_quantum_drive
+  lamp_type: alarm
+  primary_text: QTM
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_12
+  ack_slot: 12
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_radar
+  lamp_type: alarm
+  primary_text: RADR
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_13
+  ack_slot: 13
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_missile
+  lamp_type: alarm
+  primary_text: MISL
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_14
+  ack_slot: 14
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_cooling
+  lamp_type: alarm
+  primary_text: COOL
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_15
+  ack_slot: 15
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: sensor.star_citizen_warning_incoming_hit
+  lamp_type: alarm
+  primary_text: HIT
+  eval_mode: state_equals
+  on_states: nominal,minor_flashing,minor_on,major_flashing,major_on
+  enable_auto_styles: true
+  auto_styles:
+  - name: Major flashing
+    source: self
+    kind: state
+    state: major_flashing
+    severity: trip
+    alert: blink
+  - name: Major
+    source: self
+    kind: state
+    state: major_on
+    severity: trip
+  - name: Minor flashing
+    source: self
+    kind: state
+    state: minor_flashing
+    severity: warn
+    alert: blink
+  - name: Minor
+    source: self
+    kind: state
+    state: minor_on
+    severity: warn
+  tap_action: more_info
+  uid: sc_16
+  ack_slot: 16
+- cell_type: spacer
+  entity: ''
+  uid: sc_17
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: binary_sensor.star_citizen_esp
+  lamp_type: status
+  primary_text: ESP
+  eval_mode: toggle
+  invert: false
+  tap_action: perform_action
+  tap_service: button.press
+  tap_service_target:
+    entity_id: button.star_citizen_ifcs_toggle_esp
+  uid: sc_18
+  ack_slot: 18
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  entity: switch.star_citizen_g_safe
+  lamp_type: status
+  primary_text: GSAF
+  eval_mode: toggle
+  invert: false
+  tap_action: toggle
+  tap_target: entity
+  tap_entity: switch.star_citizen_g_safe
+  uid: sc_19
+  ack_slot: 19
+- cell_type: spacer
+  entity: ''
+  uid: sc_20
+- cell_type: spacer
+  entity: ''
+  uid: sc_21
+- cell_type: spacer
+  entity: ''
+  uid: sc_22
+- cell_type: spacer
+  entity: ''
+  uid: sc_23
+- cell_type: spacer
+  entity: ''
+  uid: sc_24
+- cell_type: spacer
+  entity: ''
+  uid: sc_25
+- cell_type: spacer
+  entity: ''
+  uid: sc_26
+- color_behavior: severity
+  severity: status
+  primary_mode: custom
+  secondary_mode: none
+  tertiary_mode: none
+  alert_style: none
+  ack_rearm: auto
+  double_tap_action: none
+  hold_action: more_info
+  cell_type: lamp
+  source_mode: derived
+  derived_base_state: 'off'
+  lamp_type: status
+  primary_text: LOCK
+  tap_action: none
+  uid: sc_27
