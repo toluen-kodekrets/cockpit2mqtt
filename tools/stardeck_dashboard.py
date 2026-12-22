@@ -406,7 +406,8 @@ def main() -> None:
     ap.add_argument("--stardeck", required=True, type=Path, help="sc-stardeck-plugin checkout")
     ap.add_argument("--deck", default="plus-xl", help="profile id, e.g. plus-xl, xl, plus, mk2")
     ap.add_argument("--prefix", default="star_citizen", help="entity ID prefix (device name)")
-    ap.add_argument("--path", default="stardeck", help="dashboard URL path, for page keys")
+    ap.add_argument("--path", default="sc-stardeck",
+                    help="dashboard URL path (must contain a hyphen), used by page keys")
     ap.add_argument("--json", action="store_true", help="write JSON instead of YAML")
     ap.add_argument("--list-entities", action="store_true",
                     help="print the entity IDs the dashboard uses (enable them in Home Assistant)")

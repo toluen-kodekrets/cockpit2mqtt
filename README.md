@@ -160,6 +160,32 @@ plugin:
 Both need [annunciator-grid-card](https://github.com/Fallen-Hero/annunciator-grid-card)
 (HACS) and assume the default device name *Star Citizen*.
 
+## StarDeck layouts
+
+[StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) is CIG's Stream Deck plugin.
+`tools/stardeck_dashboard.py` turns its deck profiles into a Home Assistant dashboard:
+every page (PILOT, SHIP, WEP, IFCS, SELF, SOCIAL, MINE, SALV, SCAN) becomes a view with the
+deck's key grid, drawn with annunciator-grid-card, and an **Auto** view shows the page
+that StarDeck would show for your seat and mode. Keys use StarDeck's labels and rules:
+toggles light up when on, gauges colour at the catalog's low thresholds, everything greys
+out while the telemetry is stale and turns red while you are dead, and destructive
+actions need a long press.
+
+Ready-made dashboards are in [`examples/stardeck/`](examples/stardeck/) for the
+Stream Deck + XL, XL, MK.2 and +. To build another deck or change the device name:
+
+```bash
+git clone https://github.com/cig-oss/sc-stardeck-plugin
+python tools/stardeck_dashboard.py --stardeck sc-stardeck-plugin --deck plus-xl > deck.yaml
+python tools/stardeck_dashboard.py --stardeck sc-stardeck-plugin --deck plus-xl --list-entities
+```
+
+Create a dashboard with the URL `sc-stardeck`, open the raw configuration editor and
+paste the file. `--list-entities` prints the entities it uses; enable the disabled ones
+under the Star Citizen device (most buttons start disabled). The bridge also creates a
+switch for every toggle in the SDK field catalog (`src/cockpit2mqtt/data/fields.toml`),
+such as cruise control, ESP, speed limiter and the weapon pip settings.
+
 ## Known limitations
 
 - **LOCK** (pitch/yaw lock) is not in the telemetry and has no game action, so the
