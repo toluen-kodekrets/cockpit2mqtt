@@ -157,4 +157,36 @@ def passphrase_from_user_cfg(cfg: GameConfig) -> str:
 
 
 def resolve_passphrase(cfg: GameConfig) -> str:
-    return cfg.passphrase or passphrase_from_user_cfg(cfg)
+    """Config first, then user.cfg, then the passphrase the game saved in the profile."""
+    return cfg.passphrase or passphrase_from_user_cfg(cfg) or passphrase_from_profile(cfg)
+
+
+def profile_attributes(cfg: GameConfig) -> pathlib.Path | None:
+    """attributes.xml of the default profile, next to user.cfg."""
+    candidates = [cfg.user_cfg] if cfg.user_cfg else USER_CFG_CANDIDATES
+    for c in candidates:
+        p = pathlib.Path(c).parent / "user" / "client" / "0" / "Profiles" / "default" / "attributes.xml"
+        if p.is_file():
+            return p
+    return None
+
+
+def passphrase_from_profile(cfg: GameConfig) -> str:
+    """Read GameTelemetryPassphrase, which the game saves when it makes a passphrase.
+
+    This only reads the player's own settings file. It lets the bridge follow the
+    passphrase that the game options show, also after the player regenerates it.
+    """
+    import xml.etree.ElementTree as ET
+
+    p = profile_attributes(cfg)
+    if p is None:
+        return ""
+    try:
+        root = ET.parse(p).getroot()
+    except (OSError, ET.ParseError):
+        return ""
+    for attr in root.iter("Attr"):
+        if attr.get("name") == "GameTelemetryPassphrase":
+            return (attr.get("value") or "").strip()
+    return ""

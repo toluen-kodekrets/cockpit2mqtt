@@ -7,7 +7,8 @@ contract, plus buttons and switches that trigger game actions.
 
 It uses the official telemetry service that the game hosts on your PC
 (`127.0.0.1:2942`), described in the [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk).
-It does not read game memory or files, other than the telemetry passphrase in `user.cfg`.
+It does not read game memory or files, other than the telemetry passphrase (from
+`user.cfg` or your profile settings).
 
 > This project is unofficial and independent. It is neither endorsed nor supported
 > by Roberts Space Industries or Cloud Imperium Games.
@@ -53,8 +54,11 @@ do not apply right now (vehicle values while on foot) show as *unknown*.
    `%APPDATA%\cockpit2mqtt\config.toml`, adds a shortcut to your Startup folder and
    starts the bridge in the background.
 
-   `-EnableTelemetry` adds these lines to the game's `user.cfg`, with a random
-   passphrase (`-EnableActions` adds the last line):
+   `-EnableTelemetry` turns the telemetry service on, unless it is already on in the
+   game options (they are saved in your profile; the script then changes nothing, so
+   other tools such as StarDeck keep their passphrase). Otherwise it adds these lines
+   to the game's `user.cfg`, with a random passphrase (`-EnableActions` adds the last
+   line):
 
    ```
    server.game.telemetry.enabled = 1
@@ -64,8 +68,9 @@ do not apply right now (vehicle values while on foot) show as *unknown*.
 
    Without `-EnableTelemetry`, turn the service on in the game yourself:
    *Options > Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes* (and
-   *Game Telemetry Actions: Yes* for the controls). Then copy the passphrase
-   (*Game Telemetry Passphrase*) into `passphrase` in the config.
+   *Game Telemetry Actions: Yes* for the controls). The bridge finds the passphrase
+   by itself; you can also paste it (*Game Telemetry Passphrase*) into `passphrase`
+   in the config.
 
 3. Edit `%APPDATA%\cockpit2mqtt\config.toml` and set your broker under `[mqtt]`.
 4. Test, then restart the bridge:
@@ -86,7 +91,7 @@ See [`config.example.toml`](src/cockpit2mqtt/config.example.toml). The options:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `game.passphrase` | empty | Telemetry passphrase. Empty: read it from `user.cfg`. |
+| `game.passphrase` | empty | Telemetry passphrase. Empty: read `server.game.telemetry.passphrase` from `user.cfg`, else the passphrase the game saved in your profile (`user\client\0\Profiles\default\attributes.xml`, read only). |
 | `game.user_cfg` | auto | Path to `user.cfg`. |
 | `mqtt.host`, `port`, `username`, `password`, `tls` | | Your broker. |
 | `mqtt.base_topic` | `cockpit2mqtt` | Topic prefix. |

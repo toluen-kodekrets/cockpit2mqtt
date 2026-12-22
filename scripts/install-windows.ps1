@@ -77,16 +77,29 @@ function Find-UserCfg {
     return $null
 }
 
+function Get-ProfileAttr([string]$cfg, [string]$name) {
+    $xml = Join-Path (Split-Path -Parent $cfg) "user\client\0\Profiles\default\attributes.xml"
+    if (-not (Test-Path $xml)) { return "" }
+    $m = Select-String -Path $xml -Pattern "<Attr name=`"$name`" value=`"([^`"]*)`"" | Select-Object -First 1
+    if ($m) { return $m.Matches[0].Groups[1].Value }
+    return ""
+}
+
 function Enable-Telemetry {
     $cfg = Find-UserCfg
     if (-not $cfg) { Write-Warning "Did not find the game's LIVE folder. Use -UserCfg <path>."; return }
     $text = ""
     if (Test-Path $cfg) { $text = [IO.File]::ReadAllText($cfg) }
+    # Settings made in the game options are saved in the profile. Keep them: a new
+    # passphrase in user.cfg would lock out other tools (for example StarDeck).
+    $profEnabled = (Get-ProfileAttr $cfg "GameTelemetryEnabled") -eq "1"
+    $profPass = (Get-ProfileAttr $cfg "GameTelemetryPassphrase") -ne ""
+    $profActions = (Get-ProfileAttr $cfg "GameTelemetryTriggerActions") -eq "1"
     $lines = New-Object System.Collections.Generic.List[string]
-    if ($text -notmatch "(?im)^\s*server\.game\.telemetry\.enabled") {
+    if (-not $profEnabled -and $text -notmatch "(?im)^\s*server\.game\.telemetry\.enabled") {
         $lines.Add("server.game.telemetry.enabled = 1")
     }
-    if ($text -notmatch "(?im)^\s*server\.game\.telemetry\.passphrase\s*=?\s*\S") {
+    if (-not $profPass -and $text -notmatch "(?im)^\s*server\.game\.telemetry\.passphrase\s*=?\s*\S") {
         $chars = [char[]]"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
         $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
         $bytes = New-Object byte[] 32
@@ -94,10 +107,10 @@ function Enable-Telemetry {
         $pass = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
         $lines.Add("server.game.telemetry.passphrase = $pass")
     }
-    if ($EnableActions -and $text -notmatch "(?im)^\s*server\.game\.telemetry\.trigger\.actions\.enabled") {
+    if ($EnableActions -and -not $profActions -and $text -notmatch "(?im)^\s*server\.game\.telemetry\.trigger\.actions\.enabled") {
         $lines.Add("server.game.telemetry.trigger.actions.enabled = 1")
     }
-    if ($lines.Count -eq 0) { Write-Host "user.cfg already has the telemetry settings."; return }
+    if ($lines.Count -eq 0) { Write-Host "Telemetry is already set up in the game (profile or user.cfg)."; return }
     $prefix = ""
     if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $prefix = "`r`n" }
     if (Test-Path $cfg) { Copy-Item $cfg "$cfg.bak-$App" -Force }
