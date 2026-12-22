@@ -21,6 +21,22 @@ views:
         Live game telemetry from the official **Star Citizen SDK**, bridged to MQTT by [cockpit2mqtt](https://github.com/toluen-kodekrets/cockpit2mqtt). Everything on this page updates while you play, and the switches and buttons send real in-game actions.
 
         {% if is_state('binary_sensor.star_citizen_game_connected', 'on') %}🟢 **Game connected** · {{ states('sensor.star_citizen_game_state') | replace('_',' ') | title }}{% else %}🔴 **Game not running**{% endif %}{% if states('sensor.star_citizen_vehicle') not in ['unknown','unavailable'] %} · 🛰️ {{ states('sensor.star_citizen_vehicle') }}{% endif %}{% if states('sensor.star_citizen_location') not in ['unknown','unavailable'] %} · 📍 {{ states('sensor.star_citizen_location') }}{% endif %}
+    - type: markdown
+      content: |-
+        ### ⏸️ STALE
+        The game has sent no new data for 5 seconds. The values on this page are frozen.
+      visibility:
+      - condition: state
+        entity: binary_sensor.star_citizen_telemetry_stale
+        state: 'on'
+    - type: markdown
+      content: |-
+        ### 💀 You are dead
+        Waiting for respawn.
+      visibility:
+      - condition: state
+        entity: binary_sensor.star_citizen_dead
+        state: 'on'
   - type: grid
     column_span: 2
     cards:
@@ -104,7 +120,7 @@ views:
         primary_text: VTOL
         eval_mode: state_equals
         invert: false
-        on_states: deployed,deploying
+        on_states: deployed
         tap_action: toggle
         tap_target: entity
         tap_entity: switch.star_citizen_vtol
@@ -354,7 +370,7 @@ views:
         primary_text: GEAR
         eval_mode: state_equals
         invert: false
-        on_states: deployed,deploying
+        on_states: deployed
         tap_action: toggle
         tap_target: entity
         tap_entity: switch.star_citizen_landing_gear
@@ -692,8 +708,8 @@ views:
       max: 100
       needle: true
       severity:
-        green: 60
-        yellow: 30
+        green: 50
+        yellow: 25
         red: 0
       grid_options:
         columns: 6
@@ -705,8 +721,8 @@ views:
       max: 100
       needle: true
       severity:
-        green: 60
-        yellow: 30
+        green: 50
+        yellow: 25
         red: 0
       grid_options:
         columns: 6
@@ -806,7 +822,7 @@ views:
       max: 100
       needle: true
       severity:
-        green: 40
+        green: 50
         yellow: 20
         red: 0
       grid_options:
@@ -818,9 +834,17 @@ views:
         state: 'on'
     - type: markdown
       content: |-
-        {% set q = states('sensor.star_citizen_quantum_drive') %}**Quantum drive:** {{ q | replace('_',' ') | title }}{% if q == 'traveling' %}
+        {% macro hud_distance(m) %}{% set m = [m, 0] | max %}{% if m < 1000 %}{{ m | round(0) | int }} m{% elif m < 1000000 %}{{ '%.1f' | format(m / 1000) }} km{% elif m < 1000000000 %}{{ '%.2f' | format(m / 1000000) }} Mm{% else %}{{ '%.2f' | format(m / 1000000000) }} Gm{% endif %}{% endmacro %}{% macro hud_duration(sec) %}{% set t = [sec | float(0), 0] | max %}{% set t = (t + 0.999) | int %}{% set h = t // 3600 %}{% set m = (t % 3600) // 60 %}{% set s = t % 60 %}{% if h > 0 %}{{ h }}:{{ '%02d' | format(m) }}:{{ '%02d' | format(s) }}{% else %}{{ m }}:{{ '%02d' | format(s) }}{% endif %}{% endmacro %}{% set q = states('sensor.star_citizen_quantum_drive') %}**Quantum drive:** {{ q | replace('_',' ') | title }}{% if q == 'traveling' %}
 
-        {% set d = states('sensor.star_citizen_quantum_destination') %}{% if d not in ['unknown','unavailable'] %}➡️ {{ d }}  ·  {% endif %}{% set eta = states('sensor.star_citizen_quantum_eta') | int(0) %}⏱️ {{ (eta // 60) }} min {{ eta % 60 }} s  ·  📏 {{ '%.1f' | format(states('sensor.star_citizen_quantum_distance') | float(0) / 1000000) }} Gm{% endif %}
+        {% set d = states('sensor.star_citizen_quantum_destination') %}{% if d not in ['unknown','unavailable'] %}➡️ {{ d }}  ·  {% endif %}⏱️ {{ hud_duration(states('sensor.star_citizen_quantum_eta')) }}  ·  📏 {{ hud_distance(states('sensor.star_citizen_quantum_distance') | float(0) * 1000) }}{% endif %}
+      visibility:
+      - condition: state
+        entity: binary_sensor.star_citizen_in_vehicle
+        state: 'on'
+    - type: markdown
+      content: '{% set alt = states(''sensor.star_citizen_altitude'') %}**Altitude:** {% if alt in [''unknown'',''unavailable'',''None'']
+        or alt | float(0) >= 1000000 %}—{% elif alt | float(0) >= 10000 %}{{ ''%.1f'' | format(alt | float
+        / 1000) }}k m{% else %}{{ alt | float | round(0) | int }} m{% endif %}'
       visibility:
       - condition: state
         entity: binary_sensor.star_citizen_in_vehicle
