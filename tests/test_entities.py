@@ -70,3 +70,28 @@ def test_switch_states():
     assert SWITCHES["door_locks"].is_on(False) is True  # doors_unlocked False -> locked
     assert SWITCHES["door_locks"].is_on(None) is None
     assert "not (v)" in SWITCHES["decoupled"].template()
+
+
+def test_catalog_switches_resolve_from_a_frame():
+    from cockpit2mqtt import catalog
+    from cockpit2mqtt.entities import SWITCHES
+    from cockpit2mqtt.proto import api_pb2
+
+    f = api_pb2.TelemetryStreamResponse()
+    st = catalog.toggle_states(f)
+    assert set(st) == {t.state_key for t in catalog.new_toggles()}
+    assert all(v is None for v in st.values()), "no vehicle: every toggle is unknown"
+
+    s = f.vehicle.state.flight.settings
+    s.ifcs_esp.enabled = True
+    s.ifcs_esp.active = True
+    s.ifcs_cruise_mode.enabled = False  # not installed
+    s.flight_light_amplification = True
+    f.weapons.settings.gimbals_locked = True
+    st = catalog.toggle_states(f)
+    assert st["sd_ifcs_esp"] is True
+    assert st["sd_ifcs_cruise"] is None
+    assert st["sd_light_amp"] is True
+    assert SWITCHES["wpn_gimbal"].is_on(st["sd_wpn_gimbal"]) is False, "locked gimbals = switch off"
+    assert SWITCHES["ifcs_esp"].toggle == "v_ifcs_toggle_esp"
+    assert len(catalog.new_toggles()) == 17

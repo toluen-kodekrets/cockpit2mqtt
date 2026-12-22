@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .proto import types_pb2 as T
+from . import catalog
 
 # ── Enum helpers ─────────────────────────────────────────────────────────────
 
@@ -302,6 +303,8 @@ def extract(frame, mem: Memory) -> tuple[dict[str, Any], dict[str, Any], list[st
     s["decoys"] = decoy
     s["noise"] = noise
 
+    s.update(catalog.toggle_states(frame))
+
     events = []
     if frame.HasField("events"):
         for ev in frame.events.events:
@@ -521,6 +524,11 @@ SWITCHES: dict[str, Switch] = {
                "v_ifcs_vector_decoupling_toggle", invert=True),
     ]
 }
+
+# Every other toggle in the SDK field catalog becomes a toggle-only switch.
+for _t in catalog.new_toggles():
+    SWITCHES[_t.id] = Switch(_t.id, _t.name, catalog.ICONS.get(_t.id, "mdi:toggle-switch"),
+                             _t.state_key, None, None, _t.action, invert=_t.invert)
 
 # Actions that should never be one stray tap away. Their buttons start disabled
 # and get a warning icon; enable them in Home Assistant if you really want them.
