@@ -1,5 +1,7 @@
 # cockpit2mqtt
 
+[![tests](https://github.com/toluen-kodekrets/cockpit2mqtt/actions/workflows/tests.yml/badge.svg)](https://github.com/toluen-kodekrets/cockpit2mqtt/actions/workflows/tests.yml)
+
 **Unofficial** bridge that sends the live game telemetry of your own Star Citizen
 client to MQTT, with [Home Assistant MQTT discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery).
 Home Assistant gets a device with sensors for your character, ship, location and
