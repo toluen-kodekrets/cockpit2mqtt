@@ -188,8 +188,10 @@ such as cruise control, ESP, speed limiter and the weapon pip settings.
 
 ### The real StarDeck graphics
 
-To show StarDeck's own key art instead of annunciator lamps, run its `deckview` tool on
-the gaming PC and embed it in a Webpage card: see [`contrib/deckview/`](contrib/deckview/).
+To show StarDeck's own key art instead of annunciator lamps, use
+[cockpit-kiosk](https://github.com/toluen-kodekrets/cockpit-kiosk): it runs your installed
+StarDeck plugin on the gaming PC and shows its keys in a web page, which you can put in a
+Webpage card.
 
 ## Known limitations
 
