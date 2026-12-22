@@ -138,6 +138,17 @@ With `base = cockpit2mqtt/<device_id>`:
 | `base/switch/<key>/set` | in | `ON` / `OFF`. Keys: `lights`, `landing_gear`, `vtol`, `doors`, `door_locks`, `power`, `shields_power`, `thrusters_power`, `weapons_power`, `gsafe`, `decoupled` |
 | `base/action_result` | out, retained | `{"status": "ok", "action": "...", "message": ""}` |
 
+## Stale data and death
+
+Two states follow the rules of CIG's own [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin)
+plugin:
+
+- **Telemetry stale** turns on when the frame number holds still for 5 seconds while you
+  are in game (the game keeps re-sending its last frame). Sensors keep their last value,
+  so grey them out in your dashboard while this is on.
+- **Dead** turns on with the death event or when health drops to zero, and turns off on
+  respawn, when health rises, when you leave the game, or after 30 seconds.
+
 ## Example dashboards
 
 - [`examples/dashboard-showcase.yaml`](examples/dashboard-showcase.yaml): the dashboard in

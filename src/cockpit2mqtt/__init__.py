@@ -1,3 +1,3 @@
 """cockpit2mqtt: Star Citizen game telemetry to MQTT and Home Assistant (unofficial)."""
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"

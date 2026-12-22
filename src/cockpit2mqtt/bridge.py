@@ -15,6 +15,7 @@ from .config import Config, find_user_cfg, resolve_passphrase
 from .entities import SWITCHES, Memory, extract
 from .mqtt import HaMqtt
 from .proto import api_pb2, api_pb2_grpc
+from .trackers import STALE_AFTER, LifeTracker, StaleTracker
 
 log = logging.getLogger(__name__)
 
@@ -108,11 +109,25 @@ class Bridge:
             md = (("authorization", f"Bearer {passphrase}"),)
             stream = stub.TelemetryStream(api_pb2.TelemetryStreamRequest(), metadata=md)
             mem = Memory()
+            stale, life = StaleTracker(), LifeTracker()
             last_pub = 0.0
             last_full = 0.0
+            last_frame = time.monotonic()
             first = True
             while not self._stop.is_set():
-                frame = await asyncio.wait_for(stream.read(), FRAME_TIMEOUT)
+                try:
+                    frame = await asyncio.wait_for(stream.read(), STALE_AFTER)
+                except (asyncio.TimeoutError, TimeoutError):
+                    now = time.monotonic()
+                    if now - last_frame >= FRAME_TIMEOUT:
+                        raise
+                    if self.state and not self.state.get("stale"):
+                        in_play = self._in_play(self.state)
+                        if stale.tick(in_play, now):
+                            self.state = {**self.state, "stale": True}
+                            self.mqtt.publish_state(self.state, {})
+                    continue
+                last_frame = time.monotonic()
                 if frame is grpc.aio.EOF:
                     log.info("The game closed the telemetry stream")
                     return
@@ -123,16 +138,33 @@ class Bridge:
                     self.mqtt.set_game(True)
                     asyncio.create_task(self._refresh_actions())
                 state, attrs, events = extract(frame, mem)
-                self.state = state
                 now = time.monotonic()
+                in_play = self._in_play(state)
+                seq = frame.header.sequence if frame.HasField("header") else None
+                state["stale"] = stale.observe(seq, in_play, now)
+                state["dead"] = life.observe(
+                    events, state.get("health"), bool(state.get("player_present")), now
+                )
+                derived_changed = any(
+                    state[k] != self.state.get(k) for k in ("stale", "dead")
+                )
+                self.state = state
                 for ev in events:
                     self.mqtt.publish_event(ev)
-                if events or now - last_pub >= self.cfg.bridge.update_interval:
+                if (
+                    events
+                    or derived_changed
+                    or now - last_pub >= self.cfg.bridge.update_interval
+                ):
                     force = now - last_full >= HEARTBEAT
                     self.mqtt.publish_state(state, attrs, force=force)
                     last_pub = now
                     if force:
                         last_full = now
+
+    @staticmethod
+    def _in_play(state: dict[str, Any]) -> bool:
+        return state.get("game_state") == "in_game" and not state.get("menu_open")
 
     async def _refresh_actions(self) -> None:
         if not self.cfg.bridge.actions or self.stub is None:

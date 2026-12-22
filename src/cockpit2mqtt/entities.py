@@ -361,6 +361,8 @@ ENTITIES: list[Entity] = [
     _sensor("shard", "Shard", "mdi:server-network", enabled=False, **DIAG),
     # Player
     _binary("player_present", "In universe", "mdi:account-astronaut"),
+    _binary("dead", "Dead", "mdi:skull"),
+    _binary("stale", "Telemetry stale", "mdi:timer-sand-paused", device_class="problem"),
     _sensor("player_name", "Player", "mdi:account"),
     _sensor("uec_balance", "aUEC balance", "mdi:cash", unit_of_measurement="aUEC",
             state_class="measurement"),
