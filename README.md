@@ -186,6 +186,11 @@ under the Star Citizen device (most buttons start disabled). The bridge also cre
 switch for every toggle in the SDK field catalog (`src/cockpit2mqtt/data/fields.toml`),
 such as cruise control, ESP, speed limiter and the weapon pip settings.
 
+### The real StarDeck graphics
+
+To show StarDeck's own key art instead of annunciator lamps, run its `deckview` tool on
+the gaming PC and embed it in a Webpage card: see [`contrib/deckview/`](contrib/deckview/).
+
 ## Known limitations
 
 - **LOCK** (pitch/yaw lock) is not in the telemetry and has no game action, so the
