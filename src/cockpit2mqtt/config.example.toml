@@ -1,0 +1,38 @@
+# cockpit2mqtt configuration
+# Put this file at %APPDATA%\cockpit2mqtt\config.toml (Windows)
+# or pass it with --config. Run `cockpit2mqtt --check` to test it.
+
+[game]
+# The game client hosts the telemetry service on this computer.
+host = "127.0.0.1"
+port = 2942
+# Telemetry passphrase. In the game: Options > Comms, FOIP, VR & Head Tracking >
+# Game Telemetry Passphrase. Leave empty to read
+# server.game.telemetry.passphrase from user.cfg instead.
+passphrase = ""
+# Path to user.cfg. Leave empty to look in the usual install folders.
+user_cfg = ""
+
+[mqtt]
+# Your MQTT broker, usually the IP address of Home Assistant.
+host = "homeassistant.local"
+port = 1883
+username = ""
+password = ""
+tls = false
+discovery_prefix = "homeassistant"
+base_topic = "cockpit2mqtt"
+
+[bridge]
+# Name of the device in Home Assistant.
+device_name = "Star Citizen"
+# Unique id. Defaults to cockpit2mqtt_<computer name>.
+device_id = ""
+# Seconds between state updates. Events (death, spawn, seat) go out at once.
+update_interval = 2.0
+# Create Home Assistant buttons and switches for the game actions.
+# The game must also have Game Telemetry Actions turned on.
+actions = true
+# Leave out entities you do not want in Home Assistant, for example
+# exclude = ["player_name", "uec_balance"]
+exclude = []

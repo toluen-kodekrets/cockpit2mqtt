@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cockpit2mqtt"
+dynamic = ["version"]
+description = "Unofficial bridge from Star Citizen game telemetry to MQTT and Home Assistant"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT (bridge code); Star Citizen Developer Terms and Licence (schemas)" }
+authors = [{ name = "toluen-kodekrets" }]
+keywords = ["star citizen", "home assistant", "mqtt", "telemetry", "grpc"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Home Automation",
+]
+dependencies = [
+  "grpcio>=1.86.1",
+  "protobuf>=7.35.1",
+  "paho-mqtt>=2.1",
+]
+
+[project.optional-dependencies]
+dev = ["grpcio-tools>=1.86.1", "pytest>=8", "pytest-asyncio>=0.24", "amqtt>=0.11"]
+
+[project.scripts]
+cockpit2mqtt = "cockpit2mqtt.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/toluen-kodekrets/cockpit2mqtt"
+Issues = "https://github.com/toluen-kodekrets/cockpit2mqtt/issues"
+
+[tool.hatch.version]
+path = "src/cockpit2mqtt/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cockpit2mqtt"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "proto", "tools", "tests", "scripts", "README.md", "LICENSE", "LICENSE-RSI.txt", "NOTICE.md"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
