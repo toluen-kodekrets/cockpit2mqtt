@@ -8,6 +8,7 @@ every toggle that the hand-written entities do not cover yet.
 
 from __future__ import annotations
 
+import math
 import tomllib
 from dataclasses import dataclass
 from functools import cache
@@ -154,3 +155,63 @@ def toggle_states(frame) -> dict[str, bool | None]:
         else:
             out[t.state_key] = _extract(frame, t.extract or "")
     return out
+
+
+# ── Sentinels and alert levels ───────────────────────────────────────────────
+
+# Bridge state key -> catalog field id, for values the catalog has rules for.
+FIELD_OF = {
+    "altitude": "alt",
+    "radar_altitude": "radar_alt",
+    "uec_balance": "uec",
+    "hydrogen_fuel": "h2_fuel",
+    "quantum_fuel": "qt_fuel",
+    "health": "health",
+    "oxygen": "oxygen",
+    "body_temperature": "body_temp",
+    "external_temperature": "ext_temp",
+    "radiation": "ambient_radiation",
+}
+
+ALERT_LEVELS = ["normal", "warning", "danger", "critical"]
+
+
+@cache
+def _by_id() -> dict[str, dict[str, Any]]:
+    return {f["id"]: f for f in fields()}
+
+
+def no_reading(key: str, value: Any) -> bool:
+    """True when the catalog says this raw value means "no reading" (shown as unknown)."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return True
+    f = _by_id().get(FIELD_OF.get(key, ""))
+    if not f or value is None or isinstance(value, bool):
+        return False
+    if "zero_sentinel" in f and value in (0, ""):
+        return True
+    sen = f.get("sentinel")
+    if sen and isinstance(value, (int, float)):
+        if sen.get("abs_ge") is not None and abs(value) >= sen["abs_ge"]:
+            return True
+    return False
+
+
+def alert_keys() -> dict[str, str]:
+    """State key -> alert key, for every field with warning limits."""
+    return {k: f"{k}_alert" for k, fid in FIELD_OF.items()
+            if "low" in _by_id()[fid] or "high" in _by_id()[fid]}
+
+
+def alert_level(key: str, value: Any) -> str | None:
+    """normal / warning / danger / critical from the catalog's limits, None without a reading."""
+    if value is None or isinstance(value, bool):
+        return None
+    f = _by_id()[FIELD_OF[key]]
+    level = 0
+    for side, worse in (("low", lambda v, t: v <= t), ("high", lambda v, t: v >= t)):
+        for i, name in enumerate(ALERT_LEVELS[1:], start=1):
+            t = (f.get(side) or {}).get(name)
+            if t is not None and worse(value, t):
+                level = max(level, i)
+    return ALERT_LEVELS[level]

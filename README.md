@@ -43,6 +43,7 @@ turn on the ones you want.
 | Player | Location, star system, jurisdiction, armistice zone, CrimeStat, aUEC balance, health, oxygen, food, hydration, body and outside temperature, locomotion, operator mode |
 | Contract | Tracked contract, current objective, progress, end time |
 | Vehicle | Vehicle, hull, shields (with faces as attributes), lights, doors, master mode, quantum drive state, destination, ETA and distance, landed, landing gear, speed, fuel, power per system, warnings (major, missile, per system) |
+| Alerts | `normal` / `warning` / `danger` / `critical` for health, oxygen, body temperature, radiation and hydrogen fuel (quantum fuel and outside temperature start disabled), from the SDK field catalog's limits: the same as StarDeck's gauge colours |
 | Events | `event.<device>_player_event`: `spawn`, `dead`, `downed`, `respawn`, `enter_seat`, `leave_seat` |
 | Controls | One button per action that the game offers (about 190; a useful set is enabled, the rest start disabled), switches that show the real state (ship lights, landing gear, VTOL, doors, door locks, ship/shields/thrusters/weapons power, G-Safe, decoupled mode), and a *Last action* sensor with the result |
 
@@ -50,7 +51,13 @@ Self-destruct, eject, emergency exit and jettison cargo start disabled and have 
 warning icon. Enable them yourself if you really want them on a dashboard.
 
 While the game is not running, the game entities show as *unavailable*. Values that
-do not apply right now (vehicle values while on foot) show as *unknown*.
+do not apply right now (vehicle values while on foot) show as *unknown*, and so do values
+the SDK field catalog marks as "no reading", such as altitude in space.
+
+A change (landing gear, lights, quantum state, warnings, alerts, health, shields) reaches
+Home Assistant within about a quarter of a second. Values that change all the time while
+you move (speed, altitude, heading, heart rate, FPS) are sent once a second, so Home
+Assistant is not flooded with 20 updates a second.
 
 ## Requirements
 
@@ -113,7 +120,8 @@ See [`config.example.toml`](src/cockpit2mqtt/config.example.toml). The options:
 | `mqtt.host`, `port`, `username`, `password`, `tls` | | Your broker. |
 | `mqtt.base_topic` | `cockpit2mqtt` | Topic prefix. |
 | `bridge.device_name` | `Star Citizen` | Device name in Home Assistant. |
-| `bridge.update_interval` | `2.0` | Seconds between state updates. Events go out at once. |
+| `bridge.min_interval` | `0.25` | A change goes out at once, at most once per this many seconds. |
+| `bridge.update_interval` | `1.0` | Seconds between updates of values that change all the time (speed, altitude, heading, heart rate, FPS). |
 | `bridge.actions` | `true` | Create buttons and switches for game actions. |
 | `bridge.exclude` | `[]` | Entity keys to leave out, for example `["player_name", "uec_balance"]`. |
 

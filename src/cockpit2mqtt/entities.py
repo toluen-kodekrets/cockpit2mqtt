@@ -8,6 +8,7 @@ shows those as *unknown*.
 from __future__ import annotations
 
 import datetime as dt
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -312,10 +313,56 @@ def extract(frame, mem: Memory) -> tuple[dict[str, Any], dict[str, Any], list[st
             if name:
                 events.append(name)
 
+    # "No reading" values (altitude in space, a zero balance before it loads) are unknown.
+    for key in catalog.FIELD_OF:
+        if key in s and catalog.no_reading(key, s[key]):
+            s[key] = None
+    for key, val in s.items():
+        if isinstance(val, float) and not math.isfinite(val):
+            s[key] = None
+    for key, akey in catalog.alert_keys().items():
+        s[akey] = catalog.alert_level(key, s.get(key))
+
     # Keep keys stable even when the actor is missing.
     for e in ENTITIES:
         s.setdefault(e.key, None)
     return s, attrs, events
+
+
+# ── Publishing: which changes go out at once ─────────────────────────────────
+
+# Values that change every frame while you move. They go out with the regular update
+# (bridge.update_interval); a change of anything else goes out at once (bridge.min_interval).
+SLOW_KEYS = {
+    "speed", "altitude", "radar_altitude", "heading", "g_force", "boost_reserves",
+    "quantum_eta", "quantum_distance", "heart_rate", "body_temperature", "gravity", "pressure",
+    "external_temperature", "radiation", "fps", "gpu_ms", "ping", "packet_loss", "server_fps",
+}
+# Numbers that go out at once, but only when they moved at least this much.
+DEADBAND = {
+    "health": 1.0, "oxygen": 1.0, "hunger": 1.0, "thirst": 1.0, "vehicle_health": 1.0,
+    "shields": 1.0, "hydrogen_fuel": 1.0, "quantum_fuel": 1.0, "quantum_spool": 5.0,
+}
+
+
+def _num(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def significant_change(old: dict[str, Any] | None, new: dict[str, Any]) -> bool:
+    """True when new differs from the last published state in a way worth sending now."""
+    if old is None:
+        return True
+    for key, val in new.items():
+        if key in SLOW_KEYS:
+            continue
+        prev = old.get(key)
+        if val == prev:
+            continue
+        if _num(val) and _num(prev) and abs(val - prev) < DEADBAND.get(key, 0.0):
+            continue
+        return True
+    return False
 
 
 # ── Entity descriptions ──────────────────────────────────────────────────────
@@ -455,6 +502,15 @@ ENTITIES += [
 ENTITIES += [
     _enum_sensor(f"warn_{k}", f"Warning {n.lower()}", ANNUNCIATOR, "mdi:alert", enabled=False)
     for k, n in ANNUNCIATORS.items()
+]
+
+# Alert level from the SDK catalog's limits (the same as StarDeck's gauge colours).
+_NAMES = {e.key: e.name for e in ENTITIES}
+ENTITIES += [
+    _sensor(akey, f"{_NAMES[key]} alert", "mdi:alert-circle-outline",
+            enabled=key not in ("quantum_fuel", "external_temperature"),
+            device_class="enum", options=list(catalog.ALERT_LEVELS))
+    for key, akey in catalog.alert_keys().items()
 ]
 
 ENTITY_BY_KEY = {e.key: e for e in ENTITIES}

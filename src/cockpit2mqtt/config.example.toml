@@ -28,8 +28,11 @@ base_topic = "cockpit2mqtt"
 device_name = "Star Citizen"
 # Unique id. Defaults to cockpit2mqtt_<computer name>.
 device_id = ""
-# Seconds between state updates. Events (death, spawn, seat) go out at once.
-update_interval = 2.0
+# A change (gear, lights, quantum, warnings, health...) goes out at once, at most once per
+# min_interval seconds. Values that change all the time while you move (speed, altitude,
+# heading, heart rate, FPS) go out every update_interval seconds.
+min_interval = 0.25
+update_interval = 1.0
 # Create Home Assistant buttons and switches for the game actions.
 # The game must also have Game Telemetry Actions turned on.
 actions = true

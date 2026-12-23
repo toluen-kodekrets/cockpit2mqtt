@@ -12,7 +12,7 @@ from typing import Any
 import grpc
 
 from .config import Config, find_user_cfg, resolve_passphrase
-from .entities import SWITCHES, Memory, extract
+from .entities import SWITCHES, Memory, extract, significant_change
 from .mqtt import HaMqtt
 from .proto import api_pb2, api_pb2_grpc
 from .trackers import STALE_AFTER, LifeTracker, StaleTracker
@@ -112,6 +112,7 @@ class Bridge:
             stale, life = StaleTracker(), LifeTracker()
             last_pub = 0.0
             last_full = 0.0
+            published: dict[str, Any] | None = None
             last_frame = time.monotonic()
             first = True
             while not self._stop.is_set():
@@ -145,19 +146,20 @@ class Bridge:
                 state["dead"] = life.observe(
                     events, state.get("health"), bool(state.get("player_present")), now
                 )
-                derived_changed = any(
-                    state[k] != self.state.get(k) for k in ("stale", "dead")
-                )
                 self.state = state
                 for ev in events:
                     self.mqtt.publish_event(ev)
+                # A real change goes out at once (rate limited); a change held back by the
+                # limit is still a change on the next frame, so it goes out 50 ms later.
+                since = now - last_pub
                 if (
-                    events
-                    or derived_changed
-                    or now - last_pub >= self.cfg.bridge.update_interval
+                    since >= self.cfg.bridge.update_interval
+                    or (since >= self.cfg.bridge.min_interval
+                        and significant_change(published, state))
                 ):
                     force = now - last_full >= HEARTBEAT
                     self.mqtt.publish_state(state, attrs, force=force)
+                    published = state
                     last_pub = now
                     if force:
                         last_full = now

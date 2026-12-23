@@ -63,9 +63,11 @@ class BridgeConfig:
     # Unique id of this bridge. Becomes the device id in Home Assistant.
     device_id: str = ""
     device_name: str = "Star Citizen"
-    # Seconds between two state messages. The game sends 20 frames a second;
-    # Home Assistant does not need that.
-    update_interval: float = 2.0
+    # A change (gear, lights, quantum, warnings, alerts, health...) goes out at once, at most
+    # once per min_interval seconds. Values that change all the time while you move (speed,
+    # altitude, heading, heart rate, FPS...) go out every update_interval seconds.
+    min_interval: float = 0.25
+    update_interval: float = 1.0
     # Let Home Assistant buttons and switches trigger game actions.
     actions: bool = True
     # Minimum milliseconds between two triggers of the same action.
@@ -125,6 +127,7 @@ def load(path: pathlib.Path | None) -> Config:
         cfg.mqtt.client_id = cfg.bridge.device_id
     cfg.mqtt.base_topic = cfg.mqtt.base_topic.strip("/")
     cfg.bridge.update_interval = max(0.5, float(cfg.bridge.update_interval))
+    cfg.bridge.min_interval = min(max(0.1, float(cfg.bridge.min_interval)), cfg.bridge.update_interval)
     return cfg
 
 

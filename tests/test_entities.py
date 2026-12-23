@@ -95,3 +95,45 @@ def test_catalog_switches_resolve_from_a_frame():
     assert SWITCHES["wpn_gimbal"].is_on(st["sd_wpn_gimbal"]) is False, "locked gimbals = switch off"
     assert SWITCHES["ifcs_esp"].toggle == "v_ifcs_toggle_esp"
     assert len(catalog.new_toggles()) == 17
+
+
+def test_no_reading_values_are_unknown():
+    sim = Sim()
+    f = sim.frame()
+    ins = f.vehicle.state.flight.instruments
+    ins.altitude = 3.4e38  # older builds send FLT_MAX in space
+    ins.radar_altitude = float("inf")
+    f.actor.state.uec_balance = 0
+    state, _, _ = extract(f, Memory())
+    assert state["altitude"] is None
+    assert state["radar_altitude"] is None
+    assert state["uec_balance"] is None
+    json.dumps(state, allow_nan=False)
+
+
+def test_alert_levels_from_the_catalog():
+    from cockpit2mqtt import catalog
+
+    assert catalog.alert_level("hydrogen_fuel", 80) == "normal"
+    assert catalog.alert_level("hydrogen_fuel", 50) == "warning"
+    assert catalog.alert_level("hydrogen_fuel", 19) == "danger"
+    assert catalog.alert_level("health", 9) == "critical"
+    assert catalog.alert_level("body_temperature", 36.6) == "normal"
+    assert catalog.alert_level("body_temperature", 39.5) == "danger"
+    assert catalog.alert_level("health", None) is None
+    state, _, _ = extract(Sim().frame(), Memory())
+    assert state["health_alert"] in catalog.ALERT_LEVELS
+    alert_entities = {e.key for e in ENTITIES if e.key.endswith("_alert")}
+    assert {"health_alert", "oxygen_alert", "hydrogen_fuel_alert"} <= alert_entities
+
+
+def test_significant_change():
+    from cockpit2mqtt.entities import significant_change
+
+    base = {"speed": 100, "landing_gear": "deployed", "health": 80.0, "altitude": 500}
+    assert significant_change(None, base)
+    assert not significant_change(base, {**base, "speed": 180, "altitude": 900})
+    assert not significant_change(base, {**base, "health": 80.6})
+    assert significant_change(base, {**base, "health": 78.0})
+    assert significant_change(base, {**base, "landing_gear": "retracting"})
+    assert significant_change(base, {**base, "health": None})
